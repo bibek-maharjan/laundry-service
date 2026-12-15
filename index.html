@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dhulaai — Laundry pickup in Kathmandu</title>
+<meta name="description" content="Demo: customers book laundry pickup online; partner laundries receive the orders.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#103a42; --teal:#0e7c86; --teal-dark:#0a5c66; --aqua:#17b3c2;
+    --foam:#e8f6f7; --foam2:#d3eef0; --sun:#ffc94d; --red:#e05260;
+    --muted:#5b7a80; --line:#cfe5e7; --card:#fff;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--ink); background:var(--foam);
+    background-image:radial-gradient(circle at 12% 8%, rgba(23,179,194,.18) 0 90px, transparent 91px),
+                     radial-gradient(circle at 88% 22%, rgba(23,179,194,.14) 0 60px, transparent 61px),
+                     radial-gradient(circle at 30% 90%, rgba(255,201,77,.18) 0 70px, transparent 71px);
+    min-height:100vh;
+  }
+  h1,h2,h3,.display{font-family:"Bricolage Grotesque",Inter,system-ui,sans-serif; letter-spacing:-.01em}
+  button{font:inherit; cursor:pointer}
+  :focus-visible{outline:3px solid var(--sun); outline-offset:2px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:20; backdrop-filter:blur(8px);
+    background:rgba(255,255,255,.9); border-bottom:1px solid var(--line);
+  }
+  .topbar-in{max-width:980px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+  .logo{display:flex; align-items:center; gap:9px; font-weight:800; font-size:1.25rem; text-decoration:none; color:var(--ink)}
+  .logo-bubble{
+    width:34px; height:34px; border-radius:50%; flex:none;
+    background:radial-gradient(circle at 32% 30%, #bff1f6 0 18%, var(--aqua) 19% 55%, var(--teal) 56%);
+    box-shadow:inset -3px -4px 6px rgba(0,0,0,.18);
+  }
+  .view-toggle{margin-left:auto; display:flex; background:var(--foam2); border-radius:999px; padding:4px; gap:4px}
+  .view-toggle button{
+    border:0; background:transparent; padding:8px 14px; border-radius:999px;
+    font-weight:600; font-size:.9rem; color:var(--teal-dark);
+  }
+  .view-toggle button[aria-pressed="true"]{background:var(--ink); color:#fff}
+  .demo-tag{font-size:.72rem; font-weight:700; background:var(--sun); color:#6b4a00; padding:3px 9px; border-radius:999px}
+
+  main{max-width:640px; margin:0 auto; padding:20px 16px 64px}
+  main.wide{max-width:980px}
+
+  /* ---------- customer ---------- */
+  .hero{padding:14px 2px 6px}
+  .hero h1{font-size:clamp(1.9rem,6vw,2.7rem); line-height:1.05; margin:0 0 10px; font-weight:800}
+  .hero h1 .hl{color:var(--teal)}
+  .hero p{margin:0 0 16px; color:var(--muted); font-size:1.02rem; line-height:1.5; max-width:46ch}
+  .hero-stats{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:8px}
+  .hero-stats div{background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 14px; min-width:0}
+  .hero-stats b{display:block; font-size:1.05rem}
+  .hero-stats span{font-size:.8rem; color:var(--muted)}
+
+  section{margin-top:26px}
+  section > h2{font-size:1.35rem; margin:0 0 4px}
+  .section-note{color:var(--muted); margin:0 0 14px; font-size:.93rem}
+
+  .service-list{display:grid; gap:10px}
+  @media(min-width:560px){ .service-list{grid-template-columns:1fr 1fr} }
+  .service{
+    text-align:left; background:var(--card); border:2px solid var(--line); border-radius:var(--radius);
+    padding:14px 16px; display:flex; flex-direction:column; gap:3px; width:100%;
+  }
+  .service[aria-pressed="true"]{border-color:var(--teal); box-shadow:0 0 0 3px var(--foam2)}
+  .service .s-name{font-weight:700; font-size:1rem}
+  .service .s-desc{font-size:.85rem; color:var(--muted)}
+  .service .s-price{font-family:"Bricolage Grotesque",sans-serif; font-weight:800; font-size:1.2rem; color:var(--teal-dark); margin-top:4px}
+  .service .s-price small{font-family:Inter,sans-serif; font-weight:500; font-size:.78rem; color:var(--muted)}
+
+  .panel{background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:18px}
+  .qty-row{display:flex; align-items:center; gap:14px; margin:14px 0 6px}
+  .stepper{display:flex; align-items:center; gap:4px; margin-left:auto}
+  .stepper button{
+    width:42px; height:42px; border-radius:50%; border:2px solid var(--teal); background:#fff;
+    color:var(--teal-dark); font-size:1.25rem; font-weight:700; line-height:1;
+  }
+  .stepper button:active{background:var(--foam)}
+  .qty-value{font-family:"Bricolage Grotesque",sans-serif; font-weight:800; font-size:1.5rem; min-width:74px; text-align:center}
+  .qty-value small{font-family:Inter,sans-serif; font-size:.8rem; color:var(--muted); font-weight:500}
+  input[type=range]{width:100%; accent-color:var(--teal); height:28px}
+  .check-row{display:flex; align-items:center; gap:10px; padding:12px 0 2px; font-weight:600; font-size:.95rem}
+  .check-row input{width:21px; height:21px; accent-color:var(--teal)}
+  .check-row .hint{margin-left:auto; font-weight:500; font-size:.8rem; color:var(--muted)}
+  .total-row{
+    display:flex; align-items:baseline; gap:10px; margin-top:16px; padding-top:16px; border-top:2px dashed var(--line);
+  }
+  .total-row .t-label{font-weight:600; color:var(--muted); font-size:.9rem}
+  .total-row .t-amount{margin-left:auto; font-family:"Bricolage Grotesque",sans-serif; font-weight:800; font-size:2rem; color:var(--teal-dark)}
+  .free-note{color:var(--teal); font-weight:700; font-size:.85rem; margin:4px 0 0}
+
+  form .field{margin-bottom:14px}
+  label.flabel{display:block; font-weight:600; font-size:.9rem; margin-bottom:6px}
+  input[type=text],input[type=tel],input[type=date],select,textarea{
+    width:100%; padding:12px 14px; border:2px solid var(--line); border-radius:12px;
+    font:inherit; font-size:1rem; background:#fff; color:var(--ink);
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--teal); outline:none}
+  .field-2{display:grid; gap:14px}
+  @media(min-width:560px){ .field-2{grid-template-columns:1fr 1fr} }
+  .slot-row{display:flex; gap:8px; flex-wrap:wrap}
+  .slot{
+    border:2px solid var(--line); background:#fff; border-radius:999px; padding:9px 15px; font-weight:600; font-size:.9rem;
+  }
+  .slot[aria-pressed="true"]{background:var(--teal); border-color:var(--teal); color:#fff}
+  .cta{
+    width:100%; border:0; border-radius:14px; padding:16px; margin-top:6px;
+    background:var(--teal); color:#fff; font-weight:700; font-size:1.05rem;
+  }
+  .cta:active{background:var(--teal-dark)}
+  .form-error{display:none; background:#fdecec; border:1px solid #f5c2c2; color:#8f1d27; border-radius:12px; padding:10px 14px; font-size:.9rem; margin-bottom:14px}
+  .form-error.show{display:block}
+
+  /* orders */
+  .order-card{background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin-bottom:12px}
+  .order-head{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
+  .order-head b{font-size:1rem}
+  .order-head .oid{font-size:.8rem; color:var(--muted); font-weight:600}
+  .order-head .oamt{margin-left:auto; font-family:"Bricolage Grotesque",sans-serif; font-weight:800; font-size:1.15rem; color:var(--teal-dark)}
+  .order-meta{color:var(--muted); font-size:.88rem; margin:4px 0 12px; line-height:1.5}
+  .status-pill{display:inline-block; font-size:.75rem; font-weight:700; padding:3px 10px; border-radius:999px; background:var(--foam2); color:var(--teal-dark)}
+  .status-pill.done{background:#dff5e3; color:#176b2e}
+  .steps{display:flex; gap:0; margin-top:6px}
+  .step{flex:1; text-align:center; font-size:.68rem; color:var(--muted); font-weight:600; position:relative; padding-top:16px}
+  .step::before{content:""; position:absolute; top:5px; left:50%; transform:translateX(-50%); width:11px; height:11px; border-radius:50%; background:#fff; border:2px solid var(--line); z-index:1}
+  .step::after{content:""; position:absolute; top:10px; left:-50%; width:100%; height:2px; background:var(--line)}
+  .step:first-child::after{display:none}
+  .step.on{color:var(--teal-dark)}
+  .step.on::before{background:var(--aqua); border-color:var(--teal)}
+  .step.on::after{background:var(--aqua)}
+  .empty-note{color:var(--muted); font-size:.93rem; background:#fff; border:1px dashed var(--line); border-radius:var(--radius); padding:16px}
+
+  /* ---------- partner ---------- */
+  .pitch{background:var(--ink); color:#eafcff; border-radius:var(--radius); padding:20px; margin-top:8px}
+  .pitch h2{margin:0 0 6px; font-size:1.4rem; color:#fff}
+  .pitch p{margin:0; color:#bfe6ea; font-size:.95rem; line-height:1.5; max-width:58ch}
+  .pitch b{color:var(--sun)}
+  .stat-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:14px}
+  @media(min-width:640px){ .stat-grid{grid-template-columns:repeat(4,1fr)} }
+  .stat{background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px}
+  .stat .n{font-family:"Bricolage Grotesque",sans-serif; font-weight:800; font-size:1.7rem; color:var(--teal-dark); line-height:1.1}
+  .stat .l{font-size:.8rem; color:var(--muted); font-weight:600; margin-top:2px}
+  .stat.alert .n{color:var(--red)}
+  .partner-order{background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin-bottom:12px}
+  .partner-order.new{border-color:var(--sun); box-shadow:0 0 0 3px rgba(255,201,77,.35)}
+  .advance{
+    border:0; border-radius:10px; padding:11px 18px; background:var(--teal); color:#fff; font-weight:700; font-size:.95rem;
+  }
+  .advance:active{background:var(--teal-dark)}
+  .advance:disabled{background:#bcd8db; cursor:default}
+  .call-link{font-weight:700; color:var(--teal-dark); text-decoration:none}
+  .demo-note{font-size:.82rem; color:var(--muted); margin-top:18px; line-height:1.5}
+
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,80px); opacity:0;
+    background:var(--ink); color:#fff; font-weight:600; padding:13px 20px; border-radius:999px;
+    transition:transform .25s ease, opacity .25s ease; z-index:50; max-width:92vw; text-align:center; font-size:.93rem;
+    pointer-events:none;
+  }
+  .toast.show{transform:translate(-50%,0); opacity:1}
+  .how{display:grid; gap:10px}
+  .how div{background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 16px; font-size:.93rem; line-height:1.5}
+  .how b{color:var(--teal-dark)}
+  footer{max-width:640px; margin:0 auto; padding:0 16px 36px; color:var(--muted); font-size:.8rem}
+  .hidden{display:none !important}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important} html{scroll-behavior:auto} }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="#" id="logo-link"><span class="logo-bubble" aria-hidden="true"></span>Dhulaai</a>
+    <span class="demo-tag">DEMO</span>
+    <nav class="view-toggle" aria-label="Choose view">
+      <button type="button" id="btn-customer" aria-pressed="true">Customer app</button>
+      <button type="button" id="btn-partner" aria-pressed="false">For laundry partners</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ================= CUSTOMER ================= -->
+<main id="customer-view">
+  <div class="hero">
+    <h1>Your laundry, picked up from your door in <span class="hl">Kathmandu</span>.</h1>
+    <p>No water worries, no waiting for a sunny day to dry clothes, no landlord complaints. Book pickup, we wash and fold, delivered back clean.</p>
+    <div class="hero-stats">
+      <div><b>NPR 100/kg</b><span>wash &amp; fold, from</span></div>
+      <div><b>24 hours</b><span>standard delivery</span></div>
+      <div><b>Free pickup</b><span>on orders over NPR 500</span></div>
+    </div>
+  </div>
+
+  <section aria-labelledby="services-h">
+    <h2 id="services-h">Services &amp; prices</h2>
+    <p class="section-note">Tap a service to estimate your price below. Final weight is confirmed at pickup.</p>
+    <div class="service-list" id="service-list"></div>
+  </section>
+
+  <section aria-labelledby="estimate-h">
+    <h2 id="estimate-h">Estimate your price</h2>
+    <p class="section-note" id="estimate-note">Plain and upfront — no surprise charges later.</p>
+    <div class="panel">
+      <div class="qty-row">
+        <div>
+          <div style="font-weight:700" id="qty-label">How much laundry?</div>
+          <div style="font-size:.82rem;color:var(--muted)" id="qty-service-name"></div>
+        </div>
+        <div class="stepper">
+          <button type="button" id="qty-minus" aria-label="Less">−</button>
+          <div class="qty-value" id="qty-value" aria-live="polite"></div>
+          <button type="button" id="qty-plus" aria-label="More">+</button>
+        </div>
+      </div>
+      <input type="range" id="qty-range" min="1" max="10" step="1" value="3" aria-label="Amount">
+      <label class="check-row">
+        <input type="checkbox" id="pickup-check" checked>
+        Pickup &amp; delivery
+        <span class="hint" id="pickup-hint">NPR 80</span>
+      </label>
+      <p class="free-note hidden" id="free-note">Free pickup unlocked — order is over NPR 500.</p>
+      <div class="total-row">
+        <span class="t-label">Estimated total</span>
+        <span class="t-amount" id="total-amount" aria-live="polite"></span>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="book-h">
+    <h2 id="book-h">Book a pickup</h2>
+    <p class="section-note">We will call to confirm, then come at the time you pick.</p>
+    <form class="panel" id="booking-form" novalidate>
+      <div class="form-error" id="form-error" role="alert"></div>
+      <div class="field-2">
+        <div class="field">
+          <label class="flabel" for="f-name">Your name</label>
+          <input type="text" id="f-name" placeholder="e.g. Bibek Sharma" autocomplete="name">
+        </div>
+        <div class="field">
+          <label class="flabel" for="f-phone">Phone number</label>
+          <input type="tel" id="f-phone" placeholder="98XXXXXXXX" autocomplete="tel" inputmode="tel">
+        </div>
+      </div>
+      <div class="field-2">
+        <div class="field">
+          <label class="flabel" for="f-area">Area in Kathmandu</label>
+          <select id="f-area"></select>
+        </div>
+        <div class="field">
+          <label class="flabel" for="f-date">Pickup date</label>
+          <input type="date" id="f-date">
+        </div>
+      </div>
+      <div class="field">
+        <span class="flabel" id="slot-label">Pickup time</span>
+        <div class="slot-row" id="slot-row" role="group" aria-labelledby="slot-label"></div>
+      </div>
+      <div class="field">
+        <label class="flabel" for="f-notes">Anything we should know? <span style="color:var(--muted);font-weight:500">(optional)</span></label>
+        <textarea id="f-notes" rows="2" placeholder="Separate the whites, gentle wash for this one…"></textarea>
+      </div>
+      <button class="cta" type="submit" id="book-btn">Book pickup</button>
+    </form>
+  </section>
+
+  <section aria-labelledby="myorders-h">
+    <h2 id="myorders-h">Your orders</h2>
+    <p class="section-note">This is exactly what the customer sees — and the laundry partner updates it from their side.</p>
+    <div id="my-orders"></div>
+  </section>
+
+  <section aria-labelledby="how-h">
+    <h2 id="how-h">How it works</h2>
+    <div class="how">
+      <div><b>1. Book in a minute.</b> Pick a time, tell us your area. Pay cash or online when your laundry is delivered.</div>
+      <div><b>2. We pick up from your door.</b> Our partner laundry collects it the same day.</div>
+      <div><b>3. Clean clothes back in 24 hours.</b> Washed, dried, folded — track every step above.</div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= PARTNER ================= -->
+<main id="partner-view" class="wide hidden">
+  <div class="pitch">
+    <h2>For laundry businesses: orders come to you here.</h2>
+    <p>This is the partner side of the Dhulaai demo. In a real pitch, watch: a customer books on the other tab, and the order appears here instantly — no phone calls, no missed orders. You wash; <b>Dhulaai brings the customers.</b></p>
+  </div>
+
+  <div class="stat-grid" id="stat-grid"></div>
+
+  <section aria-labelledby="partner-orders-h">
+    <h2 id="partner-orders-h">Orders</h2>
+    <p class="section-note">New app orders are highlighted. Tap the button as work progresses — the customer sees the update on their phone.</p>
+    <div id="partner-orders"></div>
+    <p class="demo-note">Demo only: orders are saved in this browser, and the three orders below are samples so the dashboard never looks empty in a pitch. A real version would sync to the partner's phone with notifications.</p>
+  </section>
+</main>
+
+<footer>Dhulaai demo — built to show a laundry partner how online orders would arrive. Prices in NPR, Kathmandu.</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ---------------- data ---------------- */
+const SERVICES = {
+  washfold:  { name:"Wash & fold",        desc:"Everyday clothes, washed, dried & folded. 24-hour delivery.", price:100, unit:"kg",    max:15 },
+  express:   { name:"Express wash & fold",desc:"Same-day service when you are in a hurry. Pickup before noon.", price:180, unit:"kg",    max:15 },
+  washIron:  { name:"Wash & iron",        desc:"Washed, dried and neatly ironed. Ready to wear.",             price:150, unit:"kg",    max:15 },
+  dryclean:  { name:"Dry cleaning",       desc:"Coats, suits, delicate items — priced per piece.",              price:200, unit:"piece", max:20 },
+};
+const AREAS = ["Thamel","Lazimpat","Baneshwor","New Baneshwor","Patan / Lalitpur","Kirtipur (students)","Kalimati","Boudha","Other — tell us in notes"];
+const SLOTS = ["Today, morning","Today, evening","Tomorrow, morning","Tomorrow, evening"];
+const STATUSES = ["Booked","Picked up","Washing","Ready","Delivered"];
+const PICKUP_FEE = 80, FREE_OVER = 500;
+const KEY = "dhulaai-orders-v1";
+
+/* ---------------- state ---------------- */
+let selectedService = "washfold";
+let qty = 3;
+let pickup = true;
+let selectedSlot = SLOTS[1];
+let orders;
+orders = loadOrders();
+
+function seedOrders(){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const dstr = offset => { const d=new Date(today); d.setDate(d.getDate()+offset); return d.toISOString().slice(0,10); };
+  return [
+    { id:"DH-1001", name:"Sarita Tamang", phone:"9841122334", area:"Kirtipur (students)", date:dstr(0), slot:SLOTS[0],
+      service:"washfold", qty:5, pickup:true, notes:"Hostel laundry, separate colours", amount:500, statusIndex:2, fresh:false, created:Date.now()-3600e3 },
+    { id:"DH-1002", name:"Hotel Himalaya Guest House", phone:"9801234567", area:"Thamel", date:dstr(0), slot:SLOTS[1],
+      service:"washIron", qty:8, pickup:true, notes:"Bedsheets + guest clothes", amount:1200, statusIndex:1, fresh:false, created:Date.now()-1800e3 },
+    { id:"DH-1003", name:"Rohan KC", phone:"9869001122", area:"Baneshwor", date:dstr(0), slot:SLOTS[2],
+      service:"express", qty:2, pickup:true, notes:"Need it tonight for travel", amount:440, statusIndex:0, fresh:false, created:Date.now()-600e3 },
+  ];
+}
+function loadOrders(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){ const parsed = JSON.parse(raw); if(Array.isArray(parsed)) return parsed; }
+  }catch(e){}
+  const s = seedOrders(); saveOrders(s); return s;
+}
+function saveOrders(list){ orders = list; try{ localStorage.setItem(KEY, JSON.stringify(list)); }catch(e){} }
+
+/* ---------------- helpers ---------------- */
+const $ = id => document.getElementById(id);
+const money = n => "NPR " + n.toLocaleString("en-IN");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function calcTotal(serviceKey, amount, withPickup){
+  const svc = SERVICES[serviceKey];
+  const subtotal = svc.price * amount;
+  const fee = withPickup && subtotal < FREE_OVER ? PICKUP_FEE : 0;
+  return { subtotal, fee, total: subtotal + fee };
+}
+function qtyLabel(serviceKey, amount){
+  return SERVICES[serviceKey].unit === "kg" ? amount + " kg" : amount + (amount === 1 ? " piece" : " pieces");
+}
+function prettyDate(iso){
+  const d = new Date(iso + "T00:00:00");
+  return isNaN(d) ? iso : d.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short" });
+}
+let toastTimer;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+
+/* ---------------- view toggle ---------------- */
+function setView(which){
+  const customer = which === "customer";
+  $("customer-view").classList.toggle("hidden", !customer);
+  $("partner-view").classList.toggle("hidden", customer);
+  document.querySelector("main").classList.toggle("wide", !customer);
+  $("btn-customer").setAttribute("aria-pressed", customer);
+  $("btn-partner").setAttribute("aria-pressed", !customer);
+  window.scrollTo({ top:0 });
+  renderAll();
+}
+$("btn-customer").addEventListener("click", () => setView("customer"));
+$("btn-partner").addEventListener("click", () => setView("partner"));
+$("logo-link").addEventListener("click", e => { e.preventDefault(); setView("customer"); });
+
+/* ---------------- services + estimator ---------------- */
+function renderServices(){
+  $("service-list").innerHTML = Object.entries(SERVICES).map(([key,s]) => `
+    <button type="button" class="service" data-service="${key}" aria-pressed="${key===selectedService}">
+      <span class="s-name">${s.name}</span>
+      <span class="s-desc">${s.desc}</span>
+      <span class="s-price">${money(s.price)} <small>/ ${s.unit === "kg" ? "kg" : "piece"}</small></span>
+    </button>`).join("");
+  document.querySelectorAll(".service").forEach(btn =>
+    btn.addEventListener("click", () => selectService(btn.dataset.service)));
+}
+function selectService(key){
+  selectedService = key;
+  const svc = SERVICES[key];
+  if(qty > svc.max) qty = Math.max(1, Math.min(3, svc.max));
+  const range = $("qty-range"); range.max = svc.max; range.value = qty;
+  $("qty-label").textContent = svc.unit === "kg" ? "How many kilograms?" : "How many pieces?";
+  document.querySelectorAll(".service").forEach(b => b.setAttribute("aria-pressed", b.dataset.service === key));
+  renderEstimate();
+}
+function renderEstimate(){
+  const svc = SERVICES[selectedService];
+  $("qty-service-name").textContent = svc.name + " · " + money(svc.price) + " / " + svc.unit;
+  $("qty-value").innerHTML = qty + ' <small>' + (svc.unit === "kg" ? "kg" : "pcs") + "</small>";
+  const { subtotal, fee, total } = calcTotal(selectedService, qty, pickup);
+  $("pickup-check").checked = pickup;
+  $("pickup-hint").textContent = !pickup ? "bring it yourself" : (fee === 0 ? "FREE" : money(PICKUP_FEE));
+  $("free-note").classList.toggle("hidden", !(pickup && subtotal >= FREE_OVER));
+  $("total-amount").textContent = money(total);
+  $("book-btn").textContent = "Book pickup — " + money(total) + " estimate";
+}
+$("qty-range").addEventListener("input", e => { qty = +e.target.value; renderEstimate(); });
+$("qty-minus").addEventListener("click", () => { qty = Math.max(1, qty-1); $("qty-range").value = qty; renderEstimate(); });
+$("qty-plus").addEventListener("click", () => { qty = Math.min(SERVICES[selectedService].max, qty+1); $("qty-range").value = qty; renderEstimate(); });
+$("pickup-check").addEventListener("change", e => { pickup = e.target.checked; renderEstimate(); });
+
+/* ---------------- booking form ---------------- */
+function initForm(){
+  $("f-area").innerHTML = AREAS.map(a => `<option>${esc(a)}</option>`).join("");
+  const today = new Date(); today.setHours(0,0,0,0);
+  const iso = today.toISOString().slice(0,10);
+  const dateInput = $("f-date"); dateInput.min = iso; dateInput.value = iso;
+  $("slot-row").innerHTML = SLOTS.map(s =>
+    `<button type="button" class="slot" data-slot="${esc(s)}" aria-pressed="${s===selectedSlot}">${esc(s)}</button>`).join("");
+  document.querySelectorAll(".slot").forEach(b => b.addEventListener("click", () => {
+    selectedSlot = b.dataset.slot;
+    document.querySelectorAll(".slot").forEach(x => x.setAttribute("aria-pressed", x === b));
+  }));
+}
+$("booking-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("f-name").value.trim();
+  const phone = $("f-phone").value.trim().replace(/[\s-]/g, "");
+  const err = $("form-error");
+  const fail = msg => { err.textContent = msg; err.classList.add("show"); err.scrollIntoView({block:"nearest"}); };
+  err.classList.remove("show");
+  if(name.length < 2) return fail("Please add your name so the laundry knows who to call.");
+  if(!/^(\+977)?98\d{8}$/.test(phone)) return fail("Please enter a valid Nepali mobile number (starts with 98).");
+  const { total } = calcTotal(selectedService, qty, pickup);
+  const order = {
+    id: "DH-" + (1004 + orders.filter(o => !o.id.match(/DH-10(0[1-3])$/)).length + Math.floor(Math.random()*40)),
+    name, phone, area: $("f-area").value, date: $("f-date").value, slot: selectedSlot,
+    service: selectedService, qty, pickup, notes: $("f-notes").value.trim(),
+    amount: total, statusIndex: 0, fresh: true, created: Date.now(),
+  };
+  saveOrders([order, ...orders]);
+  renderAll();
+  toast("Pickup booked! Switch to “For laundry partners” — your order is waiting there.");
+  document.querySelector("#myorders-h").scrollIntoView({ behavior:"smooth", block:"start" });
+});
+
+/* ---------------- rendering orders ---------------- */
+function stepsHTML(idx){
+  return `<div class="steps">${STATUSES.map((s,i) => `<div class="step ${i<=idx?"on":""}">${s}</div>`).join("")}</div>`;
+}
+function renderMyOrders(){
+  const mine = [...orders].sort((a,b) => b.created - a.created);
+  $("my-orders").innerHTML = mine.length ? mine.map(o => `
+    <article class="order-card">
+      <div class="order-head">
+        <b>${esc(o.name)}</b><span class="oid">${esc(o.id)}</span>
+        <span class="oamt">${money(o.amount)}</span>
+      </div>
+      <p class="order-meta">
+        <span class="status-pill ${o.statusIndex===STATUSES.length-1?"done":""}">${STATUSES[o.statusIndex]}</span><br>
+        ${SERVICES[o.service].name} · ${qtyLabel(o.service, o.qty)} · ${o.pickup ? "Pickup & delivery" : "Drop-off"}<br>
+        ${esc(o.area)} · ${prettyDate(o.date)}, ${esc(o.slot)}
+        ${o.notes ? "<br>“" + esc(o.notes) + "”" : ""}
+      </p>
+      ${stepsHTML(o.statusIndex)}
+    </article>`).join("")
+    : `<p class="empty-note">No orders yet — book your first pickup above.</p>`;
+}
+function renderPartner(){
+  const sorted = [...orders].sort((a,b) => (b.fresh - a.fresh) || (b.created - a.created));
+  const pending = orders.filter(o => o.statusIndex === 0).length;
+  const revenue = orders.filter(o => o.statusIndex < STATUSES.length-1).reduce((s,o) => s + o.amount, 0);
+  const kgToday = orders.filter(o => SERVICES[o.service].unit === "kg").reduce((s,o) => s + o.qty, 0);
+  $("stat-grid").innerHTML = `
+    <div class="stat"><div class="n">${orders.length}</div><div class="l">Orders in this demo</div></div>
+    <div class="stat ${pending ? "alert":""}"><div class="n">${pending}</div><div class="l">Waiting for pickup</div></div>
+    <div class="stat"><div class="n">${money(revenue)}</div><div class="l">Estimated revenue (open orders)</div></div>
+    <div class="stat"><div class="n">${kgToday} kg</div><div class="l">Laundry received weight</div></div>`;
+  $("partner-orders").innerHTML = sorted.length ? sorted.map(o => `
+    <article class="partner-order ${o.fresh && o.statusIndex===0 ? "new":""}">
+      <div class="order-head">
+        <b>${esc(o.name)}</b><span class="oid">${esc(o.id)}${o.fresh && o.statusIndex===0 ? " · NEW from app" : ""}</span>
+        <span class="oamt">${money(o.amount)}</span>
+      </div>
+      <p class="order-meta">
+        <span class="status-pill ${o.statusIndex===STATUSES.length-1?"done":""}">${STATUSES[o.statusIndex]}</span><br>
+        ${SERVICES[o.service].name} · ${qtyLabel(o.service, o.qty)} · ${o.pickup ? "Pickup & delivery" : "Customer drop-off"}<br>
+        ${esc(o.area)} · ${prettyDate(o.date)}, ${esc(o.slot)}<br>
+        Phone: <a class="call-link" href="tel:${esc(o.phone)}">${esc(o.phone)}</a>
+        ${o.notes ? "<br>“" + esc(o.notes) + "”" : ""}
+      </p>
+      ${stepsHTML(o.statusIndex)}
+      <div style="margin-top:14px">
+        <button type="button" class="advance" data-id="${esc(o.id)}" ${o.statusIndex===STATUSES.length-1 ? "disabled":""}>
+          ${o.statusIndex===STATUSES.length-1 ? "Delivered ✓" : "Mark: " + STATUSES[o.statusIndex+1]}
+        </button>
+      </div>
+    </article>`).join("")
+    : `<p class="empty-note">No orders yet. Book one from the customer app to see it land here.</p>`;
+  document.querySelectorAll(".advance").forEach(btn => btn.addEventListener("click", () => advance(btn.dataset.id)));
+}
+function advance(id){
+  const updated = orders.map(o => o.id === id ? { ...o, statusIndex: Math.min(STATUSES.length-1, o.statusIndex+1), fresh:false } : o);
+  saveOrders(updated); renderAll();
+  const o = updated.find(x => x.id === id);
+  toast(id + " → " + STATUSES[o.statusIndex] + ". The customer can see this now.");
+}
+function renderAll(){ renderMyOrders(); renderPartner(); }
+
+/* ---------------- init ---------------- */
+renderServices();
+selectService("washfold");
+initForm();
+renderAll();
+</script>
+</body>
+</html>
