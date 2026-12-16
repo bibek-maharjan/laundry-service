@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dhulaai Partner Portal — Laundry Orders</title>
+<meta name="description" content="Laundry partner portal: orders from the Dhulaai customer app, managed here.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="../"><span class="logo-bubble" aria-hidden="true"></span>Dhulaai</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="../">Website</a>
+      <a href="../book/">Customer booking</a>
+      <a href="../partner/" class="active" aria-current="page">Partner portal</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wide">
+  <div class="pitch">
+    <h2>For laundry partners: orders come to you here.</h2>
+    <p>Every pickup booked in the Dhulaai customer app appears in this portal instantly — customer name, phone number, map-pin address, service and chosen time. No phone-tag, no missed orders. You wash; <b>Dhulaai brings the customers.</b></p>
+  </div>
+
+  <div class="stat-grid" id="stat-grid"></div>
+
+  <section aria-labelledby="partner-orders-h">
+    <h2 id="partner-orders-h">Orders</h2>
+    <p class="section-note">New app orders are highlighted. Tap the button as work progresses — the customer sees the update in their account tracking.</p>
+    <div id="partner-orders"></div>
+    <p class="note-text">Call the customer to confirm the final weight and price before pickup. The pinned location link opens the customer's exact pickup spot in Maps.</p>
+  </section>
+</main>
+
+<footer class="site">
+  <span>© Dhulaai — Laundry pickup in Kathmandu. Prices in NPR.</span>
+  <a href="../">Website</a><a href="../book/">Customer booking</a><a href="../account/">Customer account</a>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="../store.js"></script>
+<script>
+(function () {
+  const S = window.DhulaaiStore;
+  const $ = S.$;
+  let orders = S.loadOrders();
+
+  function render() {
+    const sorted = [...orders].sort((a, b) => (b.fresh - a.fresh) || (b.created - a.created));
+    const pending = orders.filter(o => o.statusIndex === 0).length;
+    const revenue = orders.filter(o => o.statusIndex < S.STATUSES.length - 1).reduce((s, o) => s + o.amount, 0);
+    const kg = orders.filter(o => S.SERVICES[o.service] && S.SERVICES[o.service].unit === "kg").reduce((s, o) => s + o.qty, 0);
+    $("stat-grid").innerHTML = `
+      <div class="stat"><div class="n">${orders.length}</div><div class="l">Total orders</div></div>
+      <div class="stat ${pending ? "alert" : ""}"><div class="n">${pending}</div><div class="l">Waiting for pickup</div></div>
+      <div class="stat"><div class="n">${S.money(revenue)}</div><div class="l">Estimated revenue (open orders)</div></div>
+      <div class="stat"><div class="n">${kg} kg</div><div class="l">Laundry weight received</div></div>`;
+
+    $("partner-orders").innerHTML = sorted.length ? sorted.map(o => {
+      const ml = S.mapsLink(o);
+      return `
+      <article class="partner-order ${o.fresh && o.statusIndex === 0 ? "new" : ""}">
+        <div class="order-head">
+          <b>${S.esc(o.name)}</b><span class="oid">${S.esc(o.id)}${o.fresh && o.statusIndex === 0 ? " · NEW from app" : ""}</span>
+          <span class="oamt">${S.money(o.amount)}</span>
+        </div>
+        <p class="order-meta">
+          <span class="status-pill ${o.statusIndex === S.STATUSES.length - 1 ? "done" : ""}">${S.STATUSES[o.statusIndex]}</span><br>
+          ${S.SERVICES[o.service] ? S.esc(S.SERVICES[o.service].name) : S.esc(o.service)} · ${S.qtyLabel(o.service, o.qty)} · ${o.pickup ? "Pickup & delivery" : "Customer drop-off"}<br>
+          ${o.address ? S.esc(o.address) + "<br>" : ""}
+          ${S.esc(o.area)} · ${S.prettyDate(o.date)}, ${S.esc(o.slot)}<br>
+          Phone: <a href="tel:${S.esc(o.phone)}">${S.esc(o.phone)}</a>${o.email ? " · " + S.esc(o.email) : ""}
+          ${ml ? `<br><a href="${ml}" target="_blank" rel="noopener">Open pinned location in Maps ↗</a>` : ""}
+          ${o.notes ? "<br>“" + S.esc(o.notes) + "”" : ""}
+        </p>
+        ${S.stepsHTML(o.statusIndex)}
+        <div style="margin-top:14px">
+          <button type="button" class="advance" data-id="${S.esc(o.id)}" ${o.statusIndex === S.STATUSES.length - 1 ? "disabled" : ""}>
+            ${o.statusIndex === S.STATUSES.length - 1 ? "Delivered ✓" : "Mark: " + S.STATUSES[o.statusIndex + 1]}
+          </button>
+        </div>
+      </article>`;
+    }).join("") : `<p class="empty-note">No orders yet. Share the booking link with customers and orders will appear here.</p>`;
+
+    document.querySelectorAll(".advance").forEach(btn =>
+      btn.addEventListener("click", () => advance(btn.dataset.id)));
+  }
+
+  function advance(id) {
+    orders = orders.map(o => o.id === id
+      ? { ...o, statusIndex: Math.min(S.STATUSES.length - 1, o.statusIndex + 1), fresh: false }
+      : o);
+    S.saveOrders(orders);
+    render();
+    const o = orders.find(x => x.id === id);
+    S.toast(id + " → " + S.STATUSES[o.statusIndex] + ". The customer can track this in their account.");
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

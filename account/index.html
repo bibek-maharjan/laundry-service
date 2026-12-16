@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Account — Dhulaai</title>
+<meta name="description" content="Log in to Dhulaai to track your laundry pickup orders.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="../"><span class="logo-bubble" aria-hidden="true"></span>Dhulaai</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="../">Website</a>
+      <a href="../book/">Book a pickup</a>
+      <a href="../partner/">For laundry partners</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- LOGGED OUT -->
+  <div id="auth-view">
+    <section style="margin-top:8px">
+      <h2 style="font-size:1.5rem">Track your orders</h2>
+      <p class="section-note">Log in (or create a free account) to follow your laundry live — picked up, washing, ready, delivered. Use the same phone number you booked with and your orders will show up here automatically.</p>
+      <p class="section-note">Just want to book? <a href="../book/" style="color:var(--teal-dark);font-weight:700">No account needed — book as a guest →</a></p>
+      <div class="tabs" role="group" aria-label="Log in or create account">
+        <button type="button" id="tab-login" aria-pressed="true">Log in</button>
+        <button type="button" id="tab-signup" aria-pressed="false">Create account</button>
+      </div>
+
+      <form class="panel" id="login-form" novalidate>
+        <div class="form-error" id="login-error" role="alert"></div>
+        <div class="field">
+          <label class="flabel" for="li-id">Email or phone number</label>
+          <input type="text" id="li-id" placeholder="you@example.com or 98XXXXXXXX" autocomplete="username">
+        </div>
+        <div class="field">
+          <label class="flabel" for="li-pass">Password</label>
+          <input type="password" id="li-pass" placeholder="Your password" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary">Log in</button>
+      </form>
+
+      <form class="panel hidden" id="signup-form" novalidate>
+        <div class="form-error" id="signup-error" role="alert"></div>
+        <div class="field">
+          <label class="flabel" for="su-name">Your name *</label>
+          <input type="text" id="su-name" placeholder="e.g. Bibek Sharma" autocomplete="name">
+        </div>
+        <div class="field-2">
+          <div class="field">
+            <label class="flabel" for="su-phone">Phone number *</label>
+            <input type="tel" id="su-phone" placeholder="98XXXXXXXX" autocomplete="tel" inputmode="tel">
+          </div>
+          <div class="field">
+            <label class="flabel" for="su-email">Email *</label>
+            <input type="email" id="su-email" placeholder="you@example.com" autocomplete="email">
+          </div>
+        </div>
+        <div class="field">
+          <label class="flabel" for="su-pass">Password *</label>
+          <input type="password" id="su-pass" placeholder="At least 6 characters" autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-primary">Create free account</button>
+        <p class="note-text">Use the same phone number you book with, and your guest orders will appear here for tracking.</p>
+      </form>
+    </section>
+  </div>
+
+  <!-- LOGGED IN -->
+  <div id="account-view" class="hidden">
+    <section style="margin-top:8px">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <h2 style="margin:0;font-size:1.5rem" id="welcome-name">Hello</h2>
+        <button type="button" class="wiz-back" id="logout-btn" style="margin-left:auto">Log out</button>
+      </div>
+      <p class="section-note" id="welcome-sub" style="margin-top:6px"></p>
+      <div class="btn-row" style="margin-top:4px">
+        <a class="btn btn-primary" href="../book/">Book a new pickup →</a>
+      </div>
+    </section>
+    <section aria-labelledby="myorders-h">
+      <h2 id="myorders-h">Your orders</h2>
+      <p class="section-note">Orders booked with your phone number, with live status from the laundry partner.</p>
+      <div id="my-orders"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="site">
+  <span>© Dhulaai — Laundry pickup in Kathmandu. Prices in NPR.</span>
+  <a href="../">Website</a><a href="../book/">Book a pickup</a><a href="../partner/">For laundry partners</a>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="../store.js"></script>
+<script>
+(function () {
+  const S = window.DhulaaiStore;
+  const $ = S.$;
+
+  function showTab(which) {
+    const login = which === "login";
+    $("tab-login").setAttribute("aria-pressed", login);
+    $("tab-signup").setAttribute("aria-pressed", !login);
+    $("login-form").classList.toggle("hidden", !login);
+    $("signup-form").classList.toggle("hidden", login);
+  }
+  $("tab-login").addEventListener("click", () => showTab("login"));
+  $("tab-signup").addEventListener("click", () => showTab("signup"));
+
+  function fail(id, msg) {
+    const el = $(id); el.textContent = msg; el.classList.add("show");
+  }
+
+  $("signup-form").addEventListener("submit", e => {
+    e.preventDefault();
+    $("signup-error").classList.remove("show");
+    const name = $("su-name").value.trim();
+    const phone = S.digits($("su-phone").value);
+    const email = $("su-email").value.trim().toLowerCase();
+    const pass = $("su-pass").value;
+    if (name.length < 2) return fail("signup-error", "Please add your name.");
+    if (!S.validPhone(phone)) return fail("signup-error", "Please enter a valid Nepali mobile number (starts with 98).");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("signup-error", "Please enter a valid email address.");
+    if (pass.length < 6) return fail("signup-error", "Password needs at least 6 characters.");
+    const accounts = S.loadAccounts();
+    if (accounts.some(a => a.email.toLowerCase() === email)) return fail("signup-error", "An account with this email already exists — log in instead.");
+    if (accounts.some(a => S.digits(a.phone) === phone)) return fail("signup-error", "This phone number already has an account — log in instead.");
+    accounts.push({ name, phone, email, pass });
+    S.saveAccounts(accounts);
+    S.setSession(email);
+    renderAccount();
+    S.toast("Account created. Welcome to Dhulaai, " + name.split(" ")[0] + "!");
+  });
+
+  $("login-form").addEventListener("submit", e => {
+    e.preventDefault();
+    $("login-error").classList.remove("show");
+    const idv = $("li-id").value.trim().toLowerCase();
+    const pass = $("li-pass").value;
+    const found = S.loadAccounts().find(a =>
+      (a.email.toLowerCase() === idv || S.digits(a.phone) === S.digits(idv)) && a.pass === pass);
+    if (!found) return fail("login-error", "Email/phone or password doesn't match. New here? Create a free account above.");
+    S.setSession(found.email);
+    renderAccount();
+    S.toast("Welcome back, " + found.name.split(" ")[0] + "!");
+  });
+
+  $("logout-btn").addEventListener("click", () => {
+    S.clearSession();
+    renderAccount();
+    S.toast("Logged out. See you at the next laundry day!");
+  });
+
+  function renderAccount() {
+    const account = S.getSession();
+    const loggedIn = !!account;
+    $("auth-view").classList.toggle("hidden", loggedIn);
+    $("account-view").classList.toggle("hidden", !loggedIn);
+    if (!loggedIn) return;
+    $("welcome-name").textContent = "Hello, " + account.name.split(" ")[0];
+    $("welcome-sub").textContent = account.email + " · " + account.phone;
+    const orders = S.loadOrders()
+      .filter(o => S.digits(o.phone) === S.digits(account.phone) || (o.accountEmail && o.accountEmail.toLowerCase() === account.email.toLowerCase()))
+      .sort((a, b) => b.created - a.created);
+    $("my-orders").innerHTML = orders.length
+      ? orders.map(o => S.orderCardHTML(o)).join("")
+      : `<p class="empty-note">No orders yet under this phone number.<br><a href="../book/" style="color:var(--teal-dark);font-weight:700">Book your first pickup →</a> (no account needed), then it will appear here for tracking.</p>`;
+  }
+
+  renderAccount();
+})();
+</script>
+</body>
+</html>

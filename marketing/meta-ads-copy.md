@@ -21,7 +21,7 @@ All creatives are 1080×1920 (9:16) for Reels/Stories/feed placements.
 1. Facebook Page + Instagram account for Dhulaai, linked in Meta Business Suite.
 2. Ad account with a payment method (Meta charges in NPR/USD depending on account currency).
 3. A destination for the click — one of:
-   - the hosted demo app link (needs putting `index.html` online, e.g. Vercel/Netlify/GitHub Pages), or
+   - the hosted website link https://bibek-maharjan.github.io/laundry-service/ (its buttons open the web app), or
    - a WhatsApp number (use "Send WhatsApp message" CTA), or
    - a Lead Form (collects name/phone inside Facebook — easiest first test).
 4. A real laundry partner agreed to fulfil orders in the area you target.

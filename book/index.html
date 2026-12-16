@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Book Laundry Pickup — Dhulaai</title>
+<meta name="description" content="Book laundry pickup in Kathmandu in about a minute. No account needed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../app.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="../"><span class="logo-bubble" aria-hidden="true"></span>Dhulaai</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="../">Website</a>
+      <a href="../account/">Track order</a>
+      <a href="../partner/">For laundry partners</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ENTRY -->
+  <div id="screen-home">
+    <div class="hero">
+      <h1 style="font-size:clamp(1.7rem,6vw,2.4rem)">Book your <span class="hl">pickup</span></h1>
+      <p>No account needed. Choose a service, pin your location, and we’ll call to confirm before pickup.</p>
+      <div class="hero-stats">
+        <div><b>From NPR 100/kg</b><span>wash &amp; fold</span></div>
+        <div><b>24 hours</b><span>standard delivery</span></div>
+        <div><b>Free pickup</b><span>over NPR 500</span></div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="cta-start">Start booking →</button>
+      </div>
+    </div>
+    <section aria-labelledby="entry-prices-h">
+      <h2 id="entry-prices-h" style="font-size:1.15rem">All prices — tap to book</h2>
+      <div class="price-list" id="entry-prices"></div>
+    </section>
+  </div>
+
+  <!-- STEP 1 SERVICE -->
+  <section id="screen-service" class="hidden" aria-labelledby="service-h">
+    <div class="wiz-top">
+      <button type="button" class="wiz-back" data-goto="home">← Back</button>
+      <span style="font-weight:700;font-size:.9rem">Step 1 of 3 · Service</span>
+      <span class="wiz-steps" aria-hidden="true"><span class="wiz-dot on"></span><span class="wiz-dot"></span><span class="wiz-dot"></span></span>
+    </div>
+    <h2 id="service-h">What are we washing?</h2>
+    <p class="section-note">Tap one — the next screen opens straight away.</p>
+    <div class="service-list" id="service-list"></div>
+  </section>
+
+  <!-- STEP 2 AMOUNT -->
+  <section id="screen-qty" class="hidden" aria-labelledby="qty-h">
+    <div class="wiz-top">
+      <button type="button" class="wiz-back" data-goto="service">← Back</button>
+      <span style="font-weight:700;font-size:.9rem">Step 2 of 3 · How much</span>
+      <span class="wiz-steps" aria-hidden="true"><span class="wiz-dot on"></span><span class="wiz-dot on"></span><span class="wiz-dot"></span></span>
+    </div>
+    <h2 id="qty-h">How much laundry?</h2>
+    <p class="section-note">Plain and upfront — final weight is confirmed with you on a call before washing.</p>
+    <div class="panel">
+      <div class="qty-row">
+        <div>
+          <div style="font-weight:700" id="qty-label">How many kilograms?</div>
+          <div style="font-size:.82rem;color:var(--muted)" id="qty-service-name"></div>
+        </div>
+        <div class="stepper">
+          <button type="button" id="qty-minus" aria-label="Less">−</button>
+          <div class="qty-value" id="qty-value" aria-live="polite"></div>
+          <button type="button" id="qty-plus" aria-label="More">+</button>
+        </div>
+      </div>
+      <input type="range" class="qty-slider" id="qty-range" min="1" max="15" step="1" value="3" aria-label="Amount">
+      <label class="check-row">
+        <input type="checkbox" id="pickup-check" checked>
+        Pickup &amp; delivery
+        <span class="hint" id="pickup-hint">NPR 80</span>
+      </label>
+      <p class="free-note hidden" id="free-note">Free pickup unlocked — order is over NPR 500.</p>
+      <div class="total-row">
+        <span class="t-label">Estimated total</span>
+        <span class="t-amount" id="total-amount" aria-live="polite"></span>
+      </div>
+      <div class="wiz-nav">
+        <button type="button" class="wiz-back" data-goto="service">← Back</button>
+        <button type="button" class="btn btn-primary" id="to-details">Continue</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3 DETAILS -->
+  <section id="screen-details" class="hidden" aria-labelledby="details-h">
+    <div class="wiz-top">
+      <button type="button" class="wiz-back" data-goto="qty">← Back</button>
+      <span style="font-weight:700;font-size:.9rem">Step 3 of 3 · Your details</span>
+      <span class="wiz-steps" aria-hidden="true"><span class="wiz-dot on"></span><span class="wiz-dot on"></span><span class="wiz-dot on"></span></span>
+    </div>
+    <h2 id="details-h">Where do we pick up?</h2>
+    <p class="section-note">No account needed. We’ll call your phone number to confirm before pickup.</p>
+    <form class="panel" id="booking-form" novalidate>
+      <div class="summary-line" id="booking-summary"></div>
+      <div class="form-error" id="form-error" role="alert"></div>
+      <div class="field-2">
+        <div class="field">
+          <label class="flabel" for="f-name">Your name *</label>
+          <input type="text" id="f-name" placeholder="e.g. Bibek Sharma" autocomplete="name">
+        </div>
+        <div class="field">
+          <label class="flabel" for="f-phone">Phone number *</label>
+          <input type="tel" id="f-phone" placeholder="98XXXXXXXX" autocomplete="tel" inputmode="tel">
+        </div>
+      </div>
+      <div class="field">
+        <label class="flabel" for="f-email">Email <span style="color:var(--muted);font-weight:500">(optional — needed only if you create an account to track)</span></label>
+        <input type="email" id="f-email" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="field">
+        <span class="flabel">Your location on the map *</span>
+        <div id="map" aria-label="Map — tap to drop your pickup pin"></div>
+        <p class="map-note" id="map-note"><b>Tap the map</b> to drop your pin, then drag it to your exact spot. We use it only for this pickup.</p>
+        <div id="map-fallback" class="hidden">
+          <div class="field-2">
+            <div class="field"><label class="flabel" for="f-lat">Latitude *</label><input type="text" id="f-lat" placeholder="27.7172" inputmode="decimal"></div>
+            <div class="field"><label class="flabel" for="f-lng">Longitude *</label><input type="text" id="f-lng" placeholder="85.3240" inputmode="decimal"></div>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label class="flabel" for="f-address">Address / landmark *</label>
+        <input type="text" id="f-address" placeholder="Building, tole, landmark near you…">
+      </div>
+      <div class="field-2">
+        <div class="field">
+          <label class="flabel" for="f-area">Area in Kathmandu *</label>
+          <select id="f-area"></select>
+        </div>
+        <div class="field">
+          <label class="flabel" for="f-date">Pickup date *</label>
+          <input type="date" id="f-date">
+        </div>
+      </div>
+      <div class="field">
+        <span class="flabel" id="slot-label">Pickup time *</span>
+        <div class="slot-row" id="slot-row" role="group" aria-labelledby="slot-label"></div>
+      </div>
+      <div class="field">
+        <label class="flabel" for="f-notes">Anything we should know? <span style="color:var(--muted);font-weight:500">(optional)</span></label>
+        <textarea id="f-notes" rows="2" placeholder="Separate the whites, gentle wash for this one…"></textarea>
+      </div>
+      <div class="wiz-nav">
+        <button type="button" class="wiz-back" data-goto="qty">← Back</button>
+        <button type="submit" class="btn btn-primary" id="book-btn">Book pickup</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- CONFIRMATION -->
+  <section id="screen-done" class="hidden" aria-labelledby="done-h">
+    <div class="done-badge" aria-hidden="true">✓</div>
+    <h2 id="done-h" style="margin-top:0">Pickup booked!</h2>
+    <p class="section-note">We’ll call <b id="done-phone"></b> to confirm the final weight and price before pickup.</p>
+    <div id="done-order"></div>
+    <div class="panel" style="margin-bottom:14px">
+      <b>Want to track this order?</b>
+      <p style="color:var(--muted);line-height:1.55;margin:6px 0 0;font-size:.93rem">Create a free account with the same phone number, and this order will appear under your tracking.</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="../account/">Create account to track →</a>
+      </div>
+    </div>
+    <button type="button" class="btn btn-secondary" data-goto="home">Done — back to start</button>
+  </section>
+</main>
+
+<footer class="site">
+  <span>© Dhulaai — Laundry pickup in Kathmandu. Prices in NPR.</span>
+  <a href="../">Website</a><a href="../account/">Track order</a><a href="../partner/">For laundry partners</a>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="../store.js"></script>
+<script>
+(function () {
+  const S = window.DhulaaiStore;
+  const $ = S.$;
+  let selectedService = "washfold", qty = 3, pickup = true, selectedSlot = S.SLOTS[1];
+  let pin = null; // {lat, lng}
+  let orders = S.loadOrders();
+
+  /* screens */
+  const SCREENS = ["home", "service", "qty", "details", "done"];
+  function goStep(step) {
+    SCREENS.forEach(name => {
+      const el = $("screen-" + name);
+      if (el) el.classList.toggle("hidden", name !== step);
+    });
+    window.scrollTo({ top: 0 });
+    if (step === "details") setTimeout(() => { if (window._dhMap) window._dhMap.invalidateSize(); }, 80);
+  }
+  function selectService(key) {
+    selectedService = key;
+    const svc = S.SERVICES[key];
+    if (qty > svc.max) qty = Math.max(1, Math.min(3, svc.max));
+    const range = $("qty-range"); range.max = svc.max; range.value = qty;
+    $("qty-label").textContent = svc.unit === "kg" ? "How many kilograms?" : "How many pieces?";
+    document.querySelectorAll(".service").forEach(b => b.setAttribute("aria-pressed", b.dataset.service === key));
+    renderEstimate();
+  }
+  function renderEstimate() {
+    const svc = S.SERVICES[selectedService];
+    $("qty-service-name").textContent = svc.name + " · " + S.money(svc.price) + " / " + svc.unit;
+    $("qty-value").innerHTML = qty + ' <small>' + (svc.unit === "kg" ? "kg" : "pcs") + "</small>";
+    const t = S.calcTotal(selectedService, qty, pickup);
+    $("pickup-check").checked = pickup;
+    $("pickup-hint").textContent = !pickup ? "bring it yourself" : (t.fee === 0 ? "FREE" : S.money(S.PICKUP_FEE));
+    $("free-note").classList.toggle("hidden", !(pickup && t.subtotal >= S.FREE_OVER));
+    $("total-amount").textContent = S.money(t.total);
+    $("to-details").textContent = "Continue — " + S.money(t.total);
+    $("book-btn").textContent = "Book pickup — " + S.money(t.total);
+    $("booking-summary").innerHTML =
+      "<b>" + S.esc(svc.name) + "</b> · " + S.qtyLabel(selectedService, qty) + " · " +
+      (pickup ? "Pickup & delivery" : "Drop-off") + "<br>Estimated total <b>" + S.money(t.total) + "</b> (confirmed on call)";
+  }
+
+  /* services + entry price list */
+  $("service-list").innerHTML = Object.entries(S.SERVICES).map(([key, s]) => `
+    <button type="button" class="service" data-service="${key}" aria-pressed="${key === selectedService}">
+      <span class="s-name">${s.name}</span><span class="s-desc">${s.desc}</span>
+      <span class="s-price">${S.money(s.price)} <small>/ ${s.unit === "kg" ? "kg" : "piece"}</small></span>
+    </button>`).join("");
+  document.querySelectorAll(".service").forEach(btn => btn.addEventListener("click", () => {
+    selectService(btn.dataset.service);
+    setTimeout(() => goStep("qty"), 220);
+  }));
+  $("entry-prices").innerHTML = Object.entries(S.SERVICES).map(([key, s]) => `
+    <button type="button" class="price-row" data-service="${key}" style="width:100%;background:none;border:0;border-top:1px solid var(--line);cursor:pointer;text-align:left">
+      <span><span class="p-name">${s.name}</span><span class="p-desc">${s.desc}</span></span>
+      <span class="p-price">${S.money(s.price)}<small style="font-size:.75rem;color:var(--muted)"> /${s.unit}</small></span><span class="p-go">›</span>
+    </button>`).join("");
+  document.querySelectorAll("#entry-prices button").forEach(b => b.addEventListener("click", () => {
+    selectService(b.dataset.service); goStep("qty");
+  }));
+
+  $("cta-start").addEventListener("click", () => goStep("service"));
+  document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => goStep(b.dataset.goto)));
+  $("to-details").addEventListener("click", () => goStep("details"));
+  $("qty-range").addEventListener("input", e => { qty = +e.target.value; renderEstimate(); });
+  $("qty-minus").addEventListener("click", () => { qty = Math.max(1, qty - 1); $("qty-range").value = qty; renderEstimate(); });
+  $("qty-plus").addEventListener("click", () => { qty = Math.min(S.SERVICES[selectedService].max, qty + 1); $("qty-range").value = qty; renderEstimate(); });
+  $("pickup-check").addEventListener("change", e => { pickup = e.target.checked; renderEstimate(); });
+
+  /* form init */
+  $("f-area").innerHTML = S.AREAS.map(a => `<option>${S.esc(a)}</option>`).join("");
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const iso = today.toISOString().slice(0, 10);
+  $("f-date").min = iso; $("f-date").value = iso;
+  $("slot-row").innerHTML = S.SLOTS.map(s =>
+    `<button type="button" class="slot" data-slot="${S.esc(s)}" aria-pressed="${s === selectedSlot}">${S.esc(s)}</button>`).join("");
+  document.querySelectorAll(".slot").forEach(b => b.addEventListener("click", () => {
+    selectedSlot = b.dataset.slot;
+    document.querySelectorAll(".slot").forEach(x => x.setAttribute("aria-pressed", x === b));
+  }));
+  const account = S.getSession();
+  if (account) {
+    $("f-name").value = account.name || "";
+    $("f-phone").value = account.phone || "";
+    $("f-email").value = account.email || "";
+  }
+
+  /* map pin (Leaflet + OpenStreetMap; manual fallback if CDN unavailable) */
+  let marker = null;
+  function setPin(lat, lng, source) {
+    pin = { lat: Math.round(lat * 1000000) / 1000000, lng: Math.round(lng * 1000000) / 1000000 };
+    $("map-note").innerHTML = "<b>Pin set:</b> " + pin.lat + ", " + pin.lng + " — drag it if needed.";
+    const latEl = $("f-lat"), lngEl = $("f-lng");
+    if (latEl) latEl.value = pin.lat;
+    if (lngEl) lngEl.value = pin.lng;
+    if (source !== "reverse") reverseGeocode(pin.lat, pin.lng);
+  }
+  window.dhSetPin = function (lat, lng) {
+    setPin(lat, lng);
+    if (window._dhMap && window.L) {
+      if (!marker) marker = window.L.marker([lat, lng], { draggable: true }).addTo(window._dhMap);
+      else marker.setLatLng([lat, lng]);
+    }
+  };
+  function reverseGeocode(lat, lng) {
+    fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + lat + "&lon=" + lng, { headers: { "Accept": "application/json" } })
+      .then(r => r.json())
+      .then(j => {
+        if (j && j.display_name) {
+          const addr = $("f-address");
+          if (addr && !addr.value) addr.value = j.display_name.split(",").slice(0, 3).join(",");
+        }
+      })
+      .catch(() => {});
+  }
+  if (window.L) {
+    const map = L.map("map").setView([27.7172, 85.3240], 13);
+    window._dhMap = map;
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+    map.on("click", e => {
+      if (!marker) {
+        marker = L.marker(e.latlng, { draggable: true }).addTo(map);
+        marker.on("dragend", () => { const p = marker.getLatLng(); setPin(p.lat, p.lng); });
+      } else marker.setLatLng(e.latlng);
+      setPin(e.latlng.lat, e.latlng.lng);
+    });
+  } else {
+    $("map").classList.add("hidden");
+    $("map-fallback").classList.remove("hidden");
+    $("map-note").textContent = "Map could not load — enter your latitude and longitude, or type your address below.";
+  }
+  ["f-lat", "f-lng"].forEach(id => $(id).addEventListener("input", () => {
+    const lat = parseFloat($("f-lat").value), lng = parseFloat($("f-lng").value);
+    if (!isNaN(lat) && !isNaN(lng)) setPin(lat, lng, "manual");
+  }));
+
+  /* submit */
+  $("booking-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const err = $("form-error");
+    const fail = msg => { err.textContent = msg; err.classList.add("show"); err.scrollIntoView({ block: "nearest" }); };
+    err.classList.remove("show");
+    const name = $("f-name").value.trim();
+    const phone = $("f-phone").value.trim();
+    const email = $("f-email").value.trim();
+    const address = $("f-address").value.trim();
+    if (name.length < 2) return fail("Please add your name so we know who to call.");
+    if (!S.validPhone(phone)) return fail("Please enter a valid Nepali mobile number (starts with 98).");
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("That email looks incomplete — or leave it blank.");
+    if (!pin) return fail("Please pin your pickup location on the map above.");
+    if (address.length < 6) return fail("Please add your address / a landmark near you so the partner can find you.");
+    if (!$("f-date").value) return fail("Please choose a pickup date.");
+    const t = S.calcTotal(selectedService, qty, pickup);
+    const seq = orders.filter(o => !/^DH-100[1-3]$/.test(o.id)).length;
+    const order = {
+      id: "DH-" + (1004 + seq + Math.floor(Math.random() * 17)),
+      name, phone: S.digits(phone), email,
+      area: $("f-area").value, address, lat: pin.lat, lng: pin.lng,
+      date: $("f-date").value, slot: selectedSlot,
+      service: selectedService, qty, pickup, notes: $("f-notes").value.trim(),
+      amount: t.total, statusIndex: 0, fresh: true, created: Date.now(),
+      accountEmail: account ? account.email : "",
+    };
+    orders = S.saveOrders([order, ...orders]);
+    $("done-phone").textContent = phone;
+    $("done-order").innerHTML = S.orderCardHTML(order);
+    goStep("done");
+    S.toast("Pickup booked! We'll call you to confirm.");
+  });
+
+  selectService("washfold");
+
+  /* deep links from website: ?mode=estimate|book&service=washIron */
+  const params = new URLSearchParams(location.search);
+  const svcParam = params.get("service");
+  const validSvc = svcParam && S.SERVICES[svcParam] ? svcParam : null;
+  if (validSvc) { selectService(validSvc); goStep("qty"); }
+  else if (params.get("mode") === "estimate" || params.get("mode") === "book") goStep("service");
+  else goStep("home");
+})();
+</script>
+</body>
+</html>
